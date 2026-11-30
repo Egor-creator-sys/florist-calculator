@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Калькулятор флориста</title>
+<style>
+  :root { --ink:#26342d; --muted:#758078; --leaf:#3f7355; --leaf-dark:#2d5a40; --cream:#f7f5ef; --card:#fff; --line:#e4e9e1; --rose:#d9a7a0; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; font-family:Inter,Segoe UI,Arial,sans-serif; color:var(--ink); background:linear-gradient(145deg,#f7f5ef 0%,#eef3eb 100%); padding:36px 18px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  header { display:flex; align-items:center; gap:15px; margin-bottom:28px; }
+  .mark { width:52px;height:52px;border-radius:17px;background:#e1eadf;display:grid;place-items:center;font-size:27px; }
+  h1 { margin:0; font-size:clamp(25px,4vw,36px); letter-spacing:-.7px; }
+  .sub { margin:7px 0 0;color:var(--muted);font-size:15px; }
+  .layout { display:grid;grid-template-columns:1fr 1fr;gap:20px; }
+  .card { background:var(--card);border:1px solid rgba(220,228,217,.9);border-radius:24px;padding:27px;box-shadow:0 12px 35px rgba(40,65,46,.06); }
+  .eyebrow { color:var(--leaf);font-size:12px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;margin:0 0 20px; }
+  label { display:block;font-size:14px;font-weight:650;margin-bottom:9px; }
+  .field { margin-bottom:22px; }
+  .input-wrap { position:relative; }
+  input[type=number] { width:100%;border:1px solid var(--line);border-radius:13px;padding:15px 48px 15px 15px;font-size:18px;font-weight:650;color:var(--ink);outline:none;background:#fcfdfb;transition:border .15s,box-shadow .15s; }
+  input:focus { border-color:#8fb59a;box-shadow:0 0 0 4px rgba(63,115,85,.11); }
+  .suffix { position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none; }
+  .hint { margin:8px 0 0;color:var(--muted);font-size:12px; }
+  .range-row { display:flex;align-items:center;gap:13px;margin-top:12px; }
+  input[type=range] { width:100%;accent-color:var(--leaf); }
+  .range-value { min-width:48px;text-align:right;font-size:14px;font-weight:700;color:var(--leaf); }
+  .result { background:#294f39;color:white;position:relative;overflow:hidden; }
+  .result:after { content:"";position:absolute;width:220px;height:220px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-95px;top:-95px;box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02); }
+  .result .eyebrow { color:#c7dec9; }
+  .big-label { color:#d5e4d7;font-size:14px;margin-bottom:8px; }
+  .total { font-size:clamp(36px,6vw,52px);font-weight:800;letter-spacing:-1.5px;line-height:1.1;margin-bottom:27px; }
+  .breakdown { border-top:1px solid rgba(255,255,255,.16);padding-top:17px;position:relative;z-index:1; }
+  .row { display:flex;justify-content:space-between;gap:12px;margin:12px 0;color:#e3ede4;font-size:14px; }
+  .row strong { color:white;font-weight:700;white-space:nowrap; }
+  .row.discount strong { color:#f1c8c0; }
+  .divider { height:1px;background:rgba(255,255,255,.16);margin:16px 0; }
+  .foot { color:var(--muted);font-size:12px;text-align:center;margin-top:22px; }
+  button { border:0;border-radius:12px;padding:12px 16px;background:#e8efe7;color:var(--leaf-dark);font-weight:750;cursor:pointer;margin-top:16px; }
+  button:hover { background:#dce8da; }
+  @media(max-width:700px){body{padding:24px 14px}.layout{grid-template-columns:1fr}.card{padding:23px}.total{font-size:42px}}
+
+  /* Улучшенная читаемость и удобство на мобильных устройствах */
+  .result { border: 2px solid #294f39; }
+  .result .total {
+    display:inline-block;
+    background:#f0f7ef;
+    color:#214b32;
+    border-radius:16px;
+    padding:13px 18px;
+    font-size:clamp(40px,6.5vw,58px);
+    font-weight:900;
+    letter-spacing:-1.6px;
+    box-shadow:0 6px 0 rgba(12,35,20,.12);
+    overflow-wrap:anywhere;
+  }
+  .result .big-label { color:#e4efe5;font-weight:700; }
+  input[type=number] { min-height:54px; }
+  button { min-height:48px; }
+  #estimate { font-family:inherit; }
+  @media(max-width:700px) {
+    body { padding:18px 12px; }
+    header { align-items:flex-start; gap:11px; margin-bottom:20px; }
+    .mark { width:44px;height:44px;flex:0 0 44px;border-radius:14px;font-size:23px; }
+    .sub { line-height:1.45; }
+    .layout { gap:14px; }
+    .card { border-radius:20px;padding:20px; }
+    .field { margin-bottom:19px; }
+    input[type=number] { font-size:18px; }
+    .result .total { max-width:100%;font-size:clamp(34px,10vw,46px);padding:12px 14px; }
+    .row { font-size:13px; }
+    .estimate-card button { width:100%;margin-top:14px; }
+    #copyStatus { display:block;margin:10px 0 0!important; }
+    #estimate { font-size:14px; }
+  }
+  @media(max-width:360px) {
+    h1 { font-size:24px; }
+    .card { padding:17px; }
+    .result .total { font-size:32px; }
+  }
+
+
+  /* Более компактные и ровные отступы */
+  header { margin-bottom:22px; }
+  .card { padding:24px; }
+  .eyebrow { margin-bottom:16px; }
+  .field { margin-bottom:18px; }
+  .hint { margin-top:6px; }
+  .layout { gap:16px; }
+  .result .total { margin-bottom:22px; }
+  .breakdown { padding-top:14px; }
+  .row { margin:10px 0; }
+  .divider { margin:13px 0; }
+  .estimate-card { margin-top:16px!important; }
+  .estimate-card .eyebrow { margin-bottom:12px; }
+  .estimate-card button { margin-top:12px; }
+  @media(max-width:700px) {
+    header { margin-bottom:16px; }
+    .layout { gap:12px; }
+    .card { padding:18px; }
+    .eyebrow { margin-bottom:14px; }
+    .field { margin-bottom:16px; }
+    .result .total { margin-bottom:18px; }
+    .breakdown { padding-top:12px; }
+    .row { margin:9px 0; }
+    .estimate-card { margin-top:12px!important; }
+  }
+
+
+  /* Розовое оформление блока результатов */
+  .result {
+    background:#f6dfe6;
+    color:#55323d;
+    border-color:#e7b9c7;
+  }
+  .result:after {
+    border-color:rgba(151,75,103,.12);
+    box-shadow:0 0 0 28px rgba(151,75,103,.045),0 0 0 58px rgba(151,75,103,.035);
+  }
+  .result .eyebrow { color:#9c526c; }
+  .result .big-label { color:#754657;font-weight:700; }
+  .result .total {
+    background:#eab9c9;
+    color:#5b2f40;
+    box-shadow:0 6px 0 rgba(132,61,87,.13);
+  }
+  .breakdown { border-top-color:rgba(132,61,87,.2); }
+  .row { color:#754657; }
+  .row strong { color:#55323d; }
+  .row.discount strong { color:#a34867; }
+  .divider { background:rgba(132,61,87,.2); }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark" aria-hidden="true">🌷</div>
+    <div>
+      <h1>Калькулятор флориста</h1>
+      <p class="sub">Расчёт стоимости заказа</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <p class="eyebrow">Параметры работы</p>
+      <div class="field">
+        <label for="rate">Стоимость одного часа</label>
+        <div class="input-wrap"><input id="rate" type="number" min="0" step="50" value="" placeholder="0"><span class="suffix">₽/ч</span></div>
+      </div>
+      <div class="field">
+        <label for="hours">Количество часов</label>
+        <div class="input-wrap"><input id="hours" type="number" min="0" step="0.5" value="" placeholder="0"><span class="suffix">ч</span></div>
+      </div>
+      <div class="field">
+        <label for="expenses">Расходы</label>
+        <div class="input-wrap"><input id="expenses" type="number" min="0" step="100" value="" placeholder="Например, 2 000"><span class="suffix">₽</span></div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <label for="discount">Скидка для клиента</label>
+        <div class="input-wrap"><input id="discount" type="number" min="0" max="100" step="1" value="" placeholder="Например, 10"><span class="suffix">%</span></div>
+        <div class="range-row">
+          <input id="discountRange" type="range" min="0" max="100" step="1" value="0" aria-label="Скидка в процентах">
+          <span class="range-value" id="rangeLabel">0%</span>
+        </div>
+      </div>
+      <div id="validationMessage" role="alert" style="display:none;margin-top:16px;padding:12px 14px;border-radius:12px;background:#fff0ed;color:#9a382b;font-size:14px;line-height:1.45"></div>
+      <button id="reset" type="button">Сбросить</button>
+    </section>
+
+    <section class="card result" aria-live="polite">
+      <p class="eyebrow">Цена заказа</p>
+      <div class="big-label">К оплате</div>
+      <div class="total" id="total">Заполните поля</div>
+      <div class="breakdown">
+        <div class="row"><span>Работа</span><strong id="labor">—</strong></div>
+        <div class="row"><span>Расходы</span><strong id="expensesSummary">—</strong></div>
+        <div class="row"><span>Всего до скидки</span><strong id="subtotal">—</strong></div>
+        <div class="row discount"><span>Скидка</span><strong id="discountAmount">—</strong></div>
+        <div class="divider"></div>
+        <div class="row"><span>Часы работы</span><strong id="hoursSummary">—</strong></div>
+        <div class="row"><span>Ставка</span><strong id="rateSummary">—</strong></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="card estimate-card" style="margin-top:20px">
+    <p class="eyebrow">Смета для клиента</p>
+    <p class="sub" style="margin:0 0 15px">Текст сметы можно скопировать и отправить клиенту.</p>
+    <textarea id="estimate" rows="9" readonly style="width:100%;resize:vertical;border:1px solid var(--line);border-radius:13px;padding:15px;font:14px/1.6 inherit;color:var(--ink);background:#fcfdfb;outline:none"></textarea>
+    <button id="copyEstimate" type="button">Скопировать смету</button>
+    <span id="copyStatus" aria-live="polite" style="margin-left:12px;color:var(--leaf);font-size:13px"></span>
+  </section>
+
+</div>
+<script>
+  const rate = document.getElementById('rate');
+  const hours = document.getElementById('hours');
+  const discount = document.getElementById('discount');
+  const expenses = document.getElementById('expenses');
+  const discountRange = document.getElementById('discountRange');
+  const validationMessage = document.getElementById('validationMessage');
+  const fmt = value => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(value) + ' ₽';
+
+  function showInvalid(messages) {
+    validationMessage.innerHTML = messages.map(message => '• ' + message).join('<br>');
+    validationMessage.style.display = 'block';
+    document.getElementById('total').textContent = 'Исправьте данные';
+    ['labor','expensesSummary','subtotal','discountAmount','hoursSummary','rateSummary']
+      .forEach(id => document.getElementById(id).textContent = '—');
+    document.getElementById('estimate').value = 'Смета появится после исправления данных.';
+    document.getElementById('copyStatus').textContent = '';
+  }
+
+  function calculate(fromRange=false) {
+    const errors = [];
+    const rateText = rate.value.trim();
+    const hoursText = hours.value.trim();
+    const expensesText = expenses.value.trim();
+    const discountText = discount.value.trim();
+
+    if (rateText === '') errors.push('Укажите стоимость одного часа работы.');
+    else if (!Number.isFinite(Number(rateText))) errors.push('Ставка должна быть числом.');
+    else if (Number(rateText) < 0) errors.push('Ставка не может быть отрицательной.');
+
+    if (hoursText === '') errors.push('Укажите количество часов работы.');
+    else if (!Number.isFinite(Number(hoursText))) errors.push('Количество часов должно быть числом.');
+    else if (Number(hoursText) < 0) errors.push('Количество часов не может быть отрицательным.');
+
+    const e = expensesText === '' ? 0 : Number(expensesText);
+    if (expensesText !== '' && !Number.isFinite(e)) errors.push('Расходы должны быть числом.');
+    else if (e < 0) errors.push('Расходы не могут быть отрицательными.');
+
+    let d = discountText === '' ? 0 : Number(discountText);
+    if (fromRange) {
+      d = Number(discountRange.value);
+      discount.value = String(d);
+    }
+    if (discountText !== '' || fromRange) {
+      if (!Number.isFinite(d)) errors.push('Скидка должна быть числом от 0 до 100%.');
+      else if (d < 0 || d > 100) errors.push('Скидка должна быть от 0 до 100%.');
+    }
+    if (errors.length) {
+      showInvalid(errors);
+      return false;
+    }
+
+    const r = Number(rateText);
+    const h = Number(hoursText);
+    discountRange.value = d;
+    document.getElementById('rangeLabel').textContent = d + '%';
+    validationMessage.style.display = 'none';
+
+    const labor = r * h;
+    const subtotal = labor + e;
+    const discountAmount = subtotal * d / 100;
+    const total = subtotal - discountAmount;
+    document.getElementById('total').textContent = fmt(total);
+    document.getElementById('labor').textContent = fmt(labor);
+    document.getElementById('expensesSummary').textContent = fmt(e);
+    document.getElementById('subtotal').textContent = fmt(subtotal);
+    document.getElementById('discountAmount').textContent = '−' + fmt(discountAmount);
+    document.getElementById('hoursSummary').textContent = h + ' ч';
+    document.getElementById('rateSummary').textContent = fmt(r) + '/ч';
+
+    const estimateText =
+      'Смета для клиента\\n' +
+      'Часы работы: ' + h + ' ч\\n' +
+      'Стоимость часа: ' + fmt(r) + '/ч\\n' +
+      'Стоимость работы: ' + fmt(labor) + '\\n' +
+      'Расходы: ' + fmt(e) + '\\n' +
+      'Сумма до скидки: ' + fmt(subtotal) + '\\n' +
+      'Скидка: ' + d + '% (−' + fmt(discountAmount) + ')\\n' +
+      'К оплате: ' + fmt(total);
+    document.getElementById('estimate').value = estimateText;
+    document.getElementById('copyStatus').textContent = '';
+    return true;
+  }
+
+  [rate, hours, discount, expenses].forEach(el => el.addEventListener('input', () => calculate()));
+  discountRange.addEventListener('input', () => { discount.value = discountRange.value; calculate(true); });
+  document.getElementById('reset').addEventListener('click', () => {
+    rate.value = ''; hours.value = ''; expenses.value = ''; discount.value = '';
+    discountRange.value = 0;
+    calculate();
+    rate.focus();
+  });
+  document.getElementById('copyEstimate').addEventListener('click', async () => {
+    if (!calculate()) return;
+    const text = document.getElementById('estimate').value;
+    try {
+      await navigator.clipboard.writeText(text);
+      document.getElementById('copyStatus').textContent = 'Смета скопирована';
+    } catch (e) {
+      const area = document.getElementById('estimate');
+      area.focus();
+      area.select();
+      document.getElementById('copyStatus').textContent = 'Скопируйте выделенный текст: Ctrl+C';
+    }
+  });
+  calculate();
+</script>
+</body>
+</html>
